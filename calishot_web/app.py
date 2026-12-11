@@ -714,6 +714,29 @@ def debug_countries():
         'note': 'This is a sample list. In production, use the actual DataMaps world map data.'
     })
 
+
+# --- Local Datasette Relative Path Proxy ---
+@app.route('/index', defaults={'subpath': ''}, methods=['GET', 'POST'])
+@app.route('/index/<path:subpath>', methods=['GET', 'POST'])
+@app.route('/sites', defaults={'subpath': ''}, methods=['GET', 'POST'])
+@app.route('/sites/<path:subpath>', methods=['GET', 'POST'])
+@app.route('/-/<path:subpath>', methods=['GET', 'POST'])
+def proxy_datasette(subpath=''):
+    import requests
+    from flask import request, Response
+    target = f'http://127.0.0.1:5001{request.full_path.rstrip("?")}'
+    resp = requests.request(
+        method=request.method,
+        url=target,
+        headers={k: v for k, v in request.headers if k.lower() != 'host'},
+        data=request.get_data(),
+        allow_redirects=False,
+    )
+    excluded = {'content-encoding', 'content-length', 'transfer-encoding', 'connection'}
+    headers = [(k, v) for k, v in resp.raw.headers.items() if k.lower() not in excluded]
+    return Response(resp.content, resp.status_code, headers)
+# -------------------------------------------
+
 if __name__ == '__main__':
     # On Windows with Python 3.13, Werkzeug's watchdog reloader may error.
     # Disable the reloader on Windows to avoid TypeError: 'handle' must be a _ThreadHandle

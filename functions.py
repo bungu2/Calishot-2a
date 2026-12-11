@@ -190,7 +190,7 @@ def save_site(db: Database, site):
         site['uuid']=str(uuid.uuid4())    
     print("Site: ",site)
     logging.info("Site: %s", site)
-    db["sites"].upsert(site, pk='uuid')
+    db["sites"].upsert(site, pk='uuid', alter=True)
 
 
 ##########################
@@ -272,7 +272,7 @@ def check_calibre_site(site):
         site = {}  
 
     # Get current failed_attempts from site or default to 0
-    failed_attempts = site.get('failed_attempts', 0) if isinstance(site, dict) else 0
+    failed_attempts = site.get('failed_attempts', 0) or 0 #, 0) if isinstance(site, dict) else 0
     
     # Initialize return values with current site data
     ret = {
@@ -287,7 +287,7 @@ def check_calibre_site(site):
     }
     
     # Check if we should delete the site due to too many failed attempts
-    if failed_attempts >= 5:
+    if (failed_attempts or 0) >= 5:
         print(f"Deleting site {site.get('url')} due to {failed_attempts} failed attempts")
         logging.info(f"Deleting site {site.get('url')} due to {failed_attempts} failed attempts")
         
@@ -325,7 +325,7 @@ def check_calibre_site(site):
     
     # If we've had 5 or more failed attempts, we should have already deleted the site
     # This is just a safety check in case we somehow get here
-    if failed_attempts >= 5:
+    if (failed_attempts or 0) >= 5:
         return None
         
     api = url_value.rstrip('/') + '/ajax/'
@@ -347,7 +347,7 @@ def check_calibre_site(site):
         logging.error(error_msg)
         
         # Increment failed attempts and update return values
-        failed_attempts += 1
+        failed_attempts = (failed_attempts or 0) + 1
         ret.update({
             'error': error_msg,
             'status': 'unauthorized' if status_code == 401 else 'down',
@@ -378,7 +378,7 @@ def check_calibre_site(site):
         logging.error(error_msg, exc_info=True)
         
         # Increment failed attempts and update return values
-        failed_attempts += 1
+        failed_attempts = (failed_attempts or 0) + 1
         ret.update({
             'status': 'error',
             'error': error_msg,
@@ -544,7 +544,7 @@ def check_calibre_site(site):
         logging.error(error_msg, exc_info=True)
         
         # Increment failed attempts and update return values
-        failed_attempts += 1
+        failed_attempts = (failed_attempts or 0) + 1
         ret.update({
             'book_count': 0,
             'libraries_count': 0,
@@ -3824,7 +3824,7 @@ def calibre_by_country(country, max_servers=1000, max_retries=5):
         None
     """
     logging.info("****Calibre by Country Function****")
-    apiquery = 'calibre http.status:200 has_ipv6:false has_ssl:false ssl.cert.expired:false has_screenshot:false country:"' + country + '"'
+    apiquery = 'calibre http.status:200 country:"' + country + '"'
     filename = "./data/" + country + ".txt"
     servers_found = 0
     page = 1

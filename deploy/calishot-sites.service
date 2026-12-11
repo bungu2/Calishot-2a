@@ -1,0 +1,14 @@
+[Unit]
+Description=Calishot Datasette (sites.db)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/calishot
+ExecStart=/opt/calishot/venv/bin/datasette serve /opt/calishot/data/sites.db -h 127.0.0.1 -p 5002 --setting sql_time_limit_ms 10000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
