@@ -4,3 +4,13 @@
 *.log
 books.csv
 __pycache__/functions.cpython-310.pyc
+
+# Local deployment exclusions
+config.ini
+data/*.db
+data/*.txt
+venv/
+build/
+*.egg-info/
+__pycache__/
+*.log
